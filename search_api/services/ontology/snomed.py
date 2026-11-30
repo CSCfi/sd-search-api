@@ -2,11 +2,14 @@
 
 import asyncio
 import logging
+from datetime import timedelta
 from pathlib import Path
 
 import httpx
+import stamina
 from async_lru import alru_cache
 from pydantic import BaseModel
+from stamina.instrumentation import RetryDetails, set_on_retry_hooks
 from stdnum import verhoeff
 
 from search_api.api.beacon.models import (
@@ -48,6 +51,61 @@ def _client(timeout: float | None = 30.0) -> httpx.AsyncClient:
         follow_redirects=True,
         timeout=timeout,
     )
+
+
+# Snowstorm can be slow to answer a query it has not seen before, such as a term
+# search restricted by ECL. It keeps working on the query after the client gives
+# up, so a retry is often answered at once.
+_RETRY_ATTEMPTS = 3
+_RETRY_BACKOFF = timedelta(seconds=2)  # doubled after each failed attempt, plus jitter
+_RETRY_STATUS_CODES = frozenset({429, 502, 503, 504})
+
+
+def _is_retryable(exc: BaseException) -> bool:
+    """Return True for a timeout, a lost connection or a busy server."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        return exc.response.status_code in _RETRY_STATUS_CODES
+    return isinstance(exc, httpx.TransportError)
+
+
+def _log_retry(details: RetryDetails) -> None:
+    """Log a scheduled retry with its cause and wait.
+
+    The request is not logged. Its URL can carry a document's text or concept id,
+    which no ontology has confirmed yet.
+    """
+    cause = details.caused_by
+    if isinstance(cause, httpx.HTTPStatusError):
+        reason = f"HTTP {cause.response.status_code}"
+    else:
+        reason = type(cause).__name__
+    logger.warning(
+        "Snowstorm request failed with %s; retry %d in %.1f s.",
+        reason,
+        details.retry_num,
+        details.wait_for,
+    )
+
+
+# Stamina's hooks are global. This replaces its default hook, which logs the
+# request's arguments, URL included.
+set_on_retry_hooks([_log_retry])
+
+
+@stamina.retry(
+    on=_is_retryable,
+    attempts=_RETRY_ATTEMPTS,
+    # Stamina's timeout covers all attempts together. None leaves only attempts
+    # to limit the retries.
+    timeout=None,
+    wait_initial=_RETRY_BACKOFF,
+)
+async def _get(client: httpx.AsyncClient, url: str, **kwargs) -> httpx.Response:
+    """GET from Snowstorm, retrying a timeout, a lost connection or a busy server."""
+    resp = await client.get(url, **kwargs)
+    if resp.status_code in _RETRY_STATUS_CODES:
+        resp.raise_for_status()
+    return resp
 
 
 # Two digits before the check digit define the kind of Snomed CT concept. Core and
@@ -107,7 +165,7 @@ async def _fetch_concepts(
         }
         if ecl is not None:
             params["ecl"] = ecl
-        resp = await client.get(url, params=params)
+        resp = await _get(client, url, params=params)
         resp.raise_for_status()
         return [
             SnomedConcept(
@@ -136,8 +194,8 @@ async def _fetch_concept(concept_id: str, branch: str) -> dict | None:
     dominate either way.
     """
     async with _client() as client:
-        resp = await client.get(
-            f"{_snowstorm_url()}/browser/{branch}/concepts/{concept_id}"
+        resp = await _get(
+            client, f"{_snowstorm_url()}/browser/{branch}/concepts/{concept_id}"
         )
         if resp.status_code == 404:
             return None
@@ -157,8 +215,8 @@ async def _is_selected_by_ecl(concept_id: str, ecl: str, branch: str) -> bool:
         # The concept id filters the expression's results instead of being written
         # into the expression, which Snowstorm answers with a 400 when the concept
         # is retired or unknown.
-        resp = await client.get(
-            url, params={"ecl": ecl, "conceptIds": concept_id, "limit": 1}
+        resp = await _get(
+            client, url, params={"ecl": ecl, "conceptIds": concept_id, "limit": 1}
         )
         resp.raise_for_status()
         return bool(resp.json().get("items", []))
@@ -190,7 +248,7 @@ async def _fetch_all_concepts(ecl: str, branch: str) -> list[SnomedConcept]:
             }
             if search_after:
                 params["searchAfter"] = search_after
-            resp = await client.get(url, params=params)
+            resp = await _get(client, url, params=params)
             resp.raise_for_status()
             data = resp.json()
 
@@ -410,7 +468,7 @@ class SnomedService(OntologyService):
                     "conceptIds": ",".join(batch),
                     "limit": len(batch),
                 }
-                resp = await client.get(url, params=params)
+                resp = await _get(client, url, params=params)
                 resp.raise_for_status()
                 for item in resp.json().get("items", []):
                     result[item["conceptId"]] = item["pt"]["term"]

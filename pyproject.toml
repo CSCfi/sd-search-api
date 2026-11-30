@@ -37,6 +37,7 @@ dependencies = [
     "python-stdnum>=2.2",
     "async-lru>=2.4.0",
     "limits>=5.8.0",
+    "stamina>=26.2.0",
 ]
 
 [dependency-groups]

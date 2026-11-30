@@ -3,7 +3,9 @@
 from typing import NamedTuple
 from unittest.mock import AsyncMock, patch
 
+import httpx
 import pytest
+import stamina
 
 from search_api.api.bigpicture.models import BP_FILTERING_TERM_BY_ID
 from search_api.exceptions import SystemException
@@ -12,6 +14,7 @@ from search_api.services.ontology.snomed import (
     SnomedConcept,
     SnomedService,
     _fetch_descriptions,
+    _get,
     import_snomed_release,
 )
 
@@ -54,7 +57,11 @@ class MockResponse:
 
     def raise_for_status(self):
         if self.status_code >= 400:
-            raise AssertionError(f"unexpected status code {self.status_code}")
+            raise httpx.HTTPStatusError(
+                f"unexpected status code {self.status_code}",
+                request=None,
+                response=self,
+            )
 
     def json(self):
         return self._json_data
@@ -198,6 +205,52 @@ def import_job_created_response() -> MockResponse:
         status_code=201,
         headers={"location": "https://snowstorm.example/imports/import-1"},
     )
+
+
+@pytest.mark.asyncio
+async def test_get_retry_timeout_and_busy_server(caplog):
+    client = MockClient()
+    client.get.side_effect = [
+        httpx.ReadTimeout("timed out"),
+        MockResponse(status_code=503),
+        MockResponse(json_data={"items": []}),
+    ]
+    with stamina.set_testing(True, attempts=3):
+        resp = await _get(client, MOCK_SNOWSTORM_URL, params={"term": "x"})
+
+    assert resp.status_code == 200
+    assert client.get.await_count == 3
+    # Each retry is logged with its cause, but not the request.
+    assert [r.getMessage() for r in caplog.records] == [
+        "Snowstorm request failed with ReadTimeout; retry 1 in 0.0 s.",
+        "Snowstorm request failed with HTTP 503; retry 2 in 0.0 s.",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_get_retry_gives_up_after_the_last_attempt():
+    # A timeout on the last attempt is raised.
+    client = MockClient()
+    client.get.side_effect = httpx.ReadTimeout("timed out")
+    with stamina.set_testing(True, attempts=3), pytest.raises(httpx.ReadTimeout):
+        await _get(client, MOCK_SNOWSTORM_URL)
+    assert client.get.await_count == 3
+
+    # A busy server on the last attempt is raised as the caller would raise it.
+    client = MockClient()
+    client.get.return_value = MockResponse(status_code=503)
+    with stamina.set_testing(True, attempts=3), pytest.raises(httpx.HTTPStatusError):
+        await _get(client, MOCK_SNOWSTORM_URL)
+    assert client.get.await_count == 3
+
+
+@pytest.mark.asyncio
+async def test_get_retry_ignores_client_error():
+    client = MockClient()
+    client.get.return_value = MockResponse(status_code=404)
+    resp = await _get(client, MOCK_SNOWSTORM_URL)
+    assert resp.status_code == 404
+    assert client.get.await_count == 1
 
 
 @pytest.mark.asyncio

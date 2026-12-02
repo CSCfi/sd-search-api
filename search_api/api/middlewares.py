@@ -1,4 +1,4 @@
-"""Request authentication middleware."""
+"""Request audit and authentication middleware."""
 
 import logging
 
@@ -15,6 +15,7 @@ from search_api.services.auth import (
     TokenSet,
     refresh_token_from_cookies,
 )
+from search_api.utils.log import AUDIT
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +64,62 @@ def _extract_token(headers: Headers) -> str | None:
             return parts[1]
 
     return None
+
+
+# Paths not audited.
+_UNAUDITED_PATHS = frozenset({"/health"})
+
+
+class AuditMiddleware:
+    """Write an audit record of every request except `/health`.
+
+    The audit middleware must wrap the authentication middleware. The record is
+    written once the request is done, so the record has the user the
+    authentication middleware set. The record also has the status of every
+    response, including a refused request's.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        path = scope.get("path", "")
+        if scope["type"] != "http" or path in _UNAUDITED_PATHS:
+            await self.app(scope, receive, send)
+            return
+
+        status: int | None = None
+
+        async def audit_send(message: Message) -> None:
+            nonlocal status
+            if message["type"] == "http.response.start":
+                status = message["status"]
+            await send(message)
+
+        try:
+            await self.app(scope, receive, audit_send)
+        except Exception:
+            # Starlette's error middleware, outside every added one, answers an
+            # exception with a 500 unless a response has started.
+            if status is None:
+                status = 500
+            raise
+        finally:
+            # Never record the query string, the body, a token or the client address.
+            method = scope["method"]
+            AUDIT.info(
+                f"{method} {path} {status if status is not None else 'no response'}",
+                extra={
+                    "audit": {
+                        "action": "http.request",
+                        "user_id": scope.get("state", {}).get("user_id"),
+                        "method": method,
+                        "path": path,
+                        "route": getattr(scope.get("route"), "path", None),
+                        "status": status,
+                    }
+                },
+            )
 
 
 class AuthMiddleware:

@@ -124,7 +124,11 @@ by `delete-set <document_set>`, one document by `delete <document>`.
   drift. A zip entry's date is when the archive was built, so the set is dated by the submission's publication
   date instead, and it asks from `_FETCH_OVERLAP` before its marker.
 - **The resume point is an opaque marker, not a date** (`database/load.py`, one upserted row), passed straight back
-  to the source. Nothing moves it backwards, and it is written after the whole run, so a failure repeats.
+  to the source. Nothing moves it backwards: a fetched submission in the overlap gets the marker it was read from.
+  A marker is written once a set with another marker is read, since every set with it is then stored, and the last
+  one after the run. A failed run is not repeated whole: the next one resumes after the last marker written, and
+  re-reads only the sets stored after it and the one that failed. `--full` deletes the marker before loading, so an
+  interrupted full load leaves none and the next load is a full one too.
 - A fetch **signs a token per request** (`utils/token.py`, `private_key_jwt`, `exp` 60 s) and carries no `kid`, so
   a receiver rotating a key tries each; `GET /jwk` publishes the public key, so the *server* needs the signing key
   configured, not only `fetch`.
@@ -221,6 +225,15 @@ place in the default `OIDC_SCOPE`. `tests/integration/mockauth.py` issues tokens
 access token, and a JWT refresh token that is replaced on every use and refused once spent, without revoking the one
 that replaced it.
 
+**Every request but `/health` is audited** (`AuditMiddleware`, `utils/log.py`, ported from metadata-submitter):
+the outermost added middleware writes one `http.request` record to the `audit` logger, with the method, path,
+route, status and the `user_id` `AuthMiddleware` sets, `null` when unauthenticated. The logger's level is fixed and
+it does not propagate; its values are quoted as JSON and the message comes last, so request data cannot forge a
+line or a field; an unhandled exception is recorded as the `500` Starlette's error middleware sends. Never record a
+query string, request body, token or client address. `LOG_FORMAT` (`TEXT` or `JSON`, `utils/log.py`) sets the format
+of every log, the audit log's too; `sd_search_api` starts uvicorn with `log_config=None`, so its lines go through
+the root logger, and `access_log=False`, since the audit log records every request without the client address.
+
 ### Query path
 
 `register_query_route(endpoint)` registers `/datasets` and `/images` from one handler; they differ only in which
@@ -293,7 +306,7 @@ Settings (`conf.py`) are mostly **required** — no hardcoded host/db/password. 
 cluster health and bulk, given by `index user`), `OPENSEARCH_ADMIN_USER=admin` (only `index user` connects as it),
 `OPENSEARCH_VERIFY_CERTS=true`, `OPENSEARCH_CA_CERTS=None`, `DEPLOYMENT_ENV=dev`,
 `{TERM,ONTOLOGY,VALUE_COUNT}_CACHE_REFRESH=300`, `FEATURE_AI=false`, `ADMIN_KEY=None`, `OIDC_SECURE_COOKIE=true`,
-`OIDC_SCOPE="openid profile email offline_access"`. There is **one class per source**, since a `BaseSettings` validates every field it declares:
+`OIDC_SCOPE="openid profile email offline_access"`, `LOG_FORMAT=TEXT`. There is **one class per source**, since a `BaseSettings` validates every field it declares:
 bundled, a `load <dir>` would demand submit API settings it never uses. **The server pools its Postgres connections
 and nothing else does** (`database/repository.py`): with no pool open, `get_connection()` connects directly.
 

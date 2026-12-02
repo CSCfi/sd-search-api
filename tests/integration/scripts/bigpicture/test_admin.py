@@ -1026,7 +1026,7 @@ async def test_load_full_dry_run_keeps_marker(no_load_marker):
 
 @pytest.mark.asyncio
 async def test_load_failure_keeps_marker(no_load_marker):
-    """The marker is written only after the whole run, so a failed run is repeated."""
+    """The last set's marker is written only after the run, so a failed run repeats it."""
     await write_load_marker(_STORED_MARKER)
     source = _MarkerSource(
         [(_VERSIONED_INCLUDED_DOCUMENT_ID, _FIRST_MARKER)], fail=True
@@ -1038,6 +1038,45 @@ async def test_load_failure_keeps_marker(no_load_marker):
     assert await read_load_marker() == _STORED_MARKER
     assert await _load_history() == []
     assert await _stored(_VERSIONED_INCLUDED_DOCUMENT_ID)
+
+
+@pytest.mark.asyncio
+async def test_load_failure_keeps_marker_of_stored_sets(no_load_marker):
+    """A set's marker is written once a set with another marker is read, so a failed
+    run resumes after the sets it stored."""
+    await write_load_marker(_STORED_MARKER)
+    source = _MarkerSource(
+        [
+            (_VERSIONED_INCLUDED_DOCUMENT_ID, _FIRST_MARKER),
+            (_VERSIONED_EXCLUDED_DOCUMENT_ID, _SECOND_MARKER),
+        ],
+        fail=True,  # Raises after both sets are read.
+    )
+
+    with pytest.raises(SystemException, match="read_fails"):
+        await _read_documents(BP_DOMAIN, source, _args())
+
+    assert await read_load_marker() == _FIRST_MARKER
+    assert await _load_history() == []
+
+
+@pytest.mark.asyncio
+async def test_load_failure_keeps_marker_shared_by_sets(no_load_marker):
+    """A marker shared by several sets is not written before the run ends, so a set
+    sharing it that was not stored is not skipped by the next run."""
+    await write_load_marker(_STORED_MARKER)
+    source = _MarkerSource(
+        [
+            (_VERSIONED_INCLUDED_DOCUMENT_ID, _FIRST_MARKER),
+            (_VERSIONED_EXCLUDED_DOCUMENT_ID, _FIRST_MARKER),
+        ],
+        fail=True,  # Raises after both sets are read.
+    )
+
+    with pytest.raises(SystemException, match="read_fails"):
+        await _read_documents(BP_DOMAIN, source, _args())
+
+    assert await read_load_marker() == _STORED_MARKER
 
 
 @pytest.mark.asyncio

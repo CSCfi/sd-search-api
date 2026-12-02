@@ -6,6 +6,8 @@ from cryptography.hazmat.primitives.serialization import load_pem_private_key
 from pydantic import Field, SecretStr, computed_field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from search_api.utils.log import LogFormat
+
 
 class _SecretSettings(BaseSettings):
     """Settings that hold a secret.
@@ -34,10 +36,19 @@ class DeploymentConfiguration(BaseSettings):
         "including conversations with the AI model and must not be used "
         "in production.",
     )
+    LOG_FORMAT: LogFormat = Field(
+        default="TEXT",
+        description="Server log format: 'TEXT' or 'JSON'.",
+    )
 
     @field_validator("LOG_LEVEL", mode="before")
     @classmethod
     def upper_case_log_level(cls, value: object) -> object:
+        return value.upper() if isinstance(value, str) else value
+
+    @field_validator("LOG_FORMAT", mode="before")
+    @classmethod
+    def upper_case_log_format(cls, value: object) -> object:
         return value.upper() if isinstance(value, str) else value
 
 

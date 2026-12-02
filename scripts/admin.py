@@ -143,9 +143,15 @@ async def _read_documents(
                     log_document_log(log)
             continue
 
+        # Sets are read oldest first, and several sets can share a marker. A
+        # marker is written once a set with another marker is read, when every
+        # set with it is stored. A failure later in the run then resumes without
+        # skipping sets that share the marker and were not stored.
+        if read_marker is not None and document_set.marker != read_marker:
+            await write_load_marker(read_marker)
+
         logger.info("Loading %d document(s).", len(document_set.documents))
         await load_service.store_document_set(document_set)
-        # Update incremental load marker.
         read_marker = document_set.marker
 
     logger.info(

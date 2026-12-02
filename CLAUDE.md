@@ -125,9 +125,10 @@ by `delete-set <document_set>`, one document by `delete <document>`.
   date instead, and it asks from `_FETCH_OVERLAP` before its marker.
 - **The resume point is an opaque marker, not a date** (`database/load.py`, one upserted row), passed straight back
   to the source. Nothing moves it backwards: a fetched submission in the overlap gets the marker it was read from.
-  It is written once a set with another marker is read, every set with it being stored, and the last one after the
-  run, so a failure resumes after the sets already stored and repeats only those sharing the failed one's marker. `--full`
-  deletes it before loading, so an interrupted full load leaves none and the next load is a full one too.
+  A marker is written once a set with another marker is read, since every set with it is then stored, and the last
+  one after the run. A failed run is not repeated whole: the next one resumes after the last marker written, and
+  re-reads only the sets stored after it and the one that failed. `--full` deletes the marker before loading, so an
+  interrupted full load leaves none and the next load is a full one too.
 - A fetch **signs a token per request** (`utils/token.py`, `private_key_jwt`, `exp` 60 s) and carries no `kid`, so
   a receiver rotating a key tries each; `GET /jwk` publishes the public key, so the *server* needs the signing key
   configured, not only `fetch`.

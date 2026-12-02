@@ -44,9 +44,10 @@ For any change that is not clearly behavior-preserving, including changes to API
 
 ## Repository-specific hazards
 
-- `api/domain.py` imports `services/ontology/registrations.py` only for its side effect (`# noqa: F401`). Do not move that import or remove the `noqa`: `ruff check --fix` would delete it as unused, and no ontology would be registered.
-- Tests stub mostly with `monkeypatch.setattr` and `patch.object` on module attributes; see the patch-target check above.
-- Routes must read the single `app.state.beacon_service`. Value counts are cached on that instance and filled in the background, so a per-request instance starts empty.
-- Load and query share one resolution cascade: `ontology/values.py` and `resolve_concept_ids`. Changing one side can make indexed values diverge from search behavior.
-- `UpdatedPoller` reads `updated_at` before refresh and records it only after success. Reordering this can lose writes that land during refresh.
-- The load marker is written only after the complete run, and `--full` deletes it before loading. Postgres is primary. Moving the marker write earlier, or syncing before storing, changes failure behavior.
+The behaviour behind each rule is described in `CLAUDE.md`.
+
+- Keep the `registrations` import in `api/domain.py` and its `# noqa: F401`. It only registers the ontologies, so `ruff check --fix` would delete it as unused.
+- Do not build a beacon service per request. Routes read the one in `app.state.beacon_service` (CLAUDE.md, *Domain*).
+- Change the load's and the query's ontology resolution together: `ontology/values.py` and `resolve_concept_ids` (CLAUDE.md, *Ontologies*).
+- Keep `UpdatedPoller` reading `updated_at` before the refresh (CLAUDE.md, *Caches, index, configuration*).
+- Before changing when the load marker is written or deleted, run the marker tests in `tests/integration/scripts/bigpicture/test_admin.py` (CLAUDE.md, *Load path*).

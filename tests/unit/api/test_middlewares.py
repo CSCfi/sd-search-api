@@ -1,12 +1,17 @@
 """Unit tests for search_api.api.middlewares."""
 
+import logging
+
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 from starlette.responses import Response
 
-from search_api.api.middlewares import AuthMiddleware
+from search_api.api.middlewares import AuditMiddleware, AuthMiddleware
 from search_api.exceptions import SystemException
 from search_api.services.access_token import InvalidAccessToken, SigningKeysUnavailable
 from search_api.services.auth import RefreshRejected, TokenSet
+from search_api.utils.log import AUDIT
 
 PROTECTED_PATH = "/protected"
 VALID_TOKEN = "valid-access-token"
@@ -392,3 +397,128 @@ async def test_issuer_unreachable_is_503_without_renewal():
 
     assert status == 503
     assert auth_service.refreshed == []
+
+
+# Audit.
+#
+
+
+@pytest.fixture
+def audit_records():
+    """Collect the audit records written during the test."""
+    records: list[logging.LogRecord] = []
+
+    class _Collect(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            records.append(record)
+
+    handler = _Collect()
+    AUDIT.addHandler(handler)
+    yield records
+    AUDIT.removeHandler(handler)
+
+
+def _fields(record: logging.LogRecord) -> dict:
+    return {**record.audit, "message": record.getMessage()}
+
+
+@pytest.fixture
+def audited_client() -> TestClient:
+    """A client with the audit and authentication middleware, added as main.py adds them."""
+    app = FastAPI()
+    app.add_middleware(
+        AuthMiddleware, validator=FakeValidator(), auth_service=FakeAuthService()
+    )
+    app.add_middleware(AuditMiddleware)
+
+    @app.get("/items/{item_id}")
+    async def get_item(item_id: str) -> dict:
+        return {"item_id": item_id}
+
+    @app.get("/fail")
+    async def fail() -> dict:
+        raise RuntimeError("unexpected")
+
+    @app.get("/health")
+    async def health() -> dict:
+        return {}
+
+    return TestClient(app, raise_server_exceptions=False)
+
+
+def test_audit_authenticated_request(audited_client, audit_records):
+    response = audited_client.get(
+        "/items/item1?q=secret-query",
+        headers={"Authorization": f"Bearer {VALID_TOKEN}"},
+    )
+
+    assert response.status_code == 200
+    [record] = audit_records
+    assert _fields(record) == {
+        "action": "http.request",
+        "user_id": "user-1",
+        "message": "GET /items/item1 200",
+        "method": "GET",
+        "path": "/items/item1",
+        "route": "/items/{item_id}",
+        "status": 200,
+    }
+
+
+def test_audit_renewed_session(audited_client, audit_records):
+    response = audited_client.get(
+        "/items/item1", headers={"Cookie": "refresh_token=old-rt"}
+    )
+
+    assert response.status_code == 200
+    [record] = audit_records
+    assert _fields(record) == {
+        "action": "http.request",
+        "user_id": "user-1",
+        "message": "GET /items/item1 200",
+        "method": "GET",
+        "path": "/items/item1",
+        "route": "/items/{item_id}",
+        "status": 200,
+    }
+
+
+def test_audit_unauthenticated_request(audited_client, audit_records):
+    """A request that fails authentication is audited without a user or a route."""
+    response = audited_client.get("/items/item1")
+
+    assert response.status_code == 401
+    [record] = audit_records
+    assert _fields(record) == {
+        "action": "http.request",
+        "user_id": None,
+        "message": "GET /items/item1 401",
+        "method": "GET",
+        "path": "/items/item1",
+        "route": None,
+        "status": 401,
+    }
+
+
+def test_audit_unexpected_error(audited_client, audit_records):
+    """A request that raises is audited with the 500 Starlette's error middleware sends."""
+    response = audited_client.get(
+        "/fail", headers={"Authorization": f"Bearer {VALID_TOKEN}"}
+    )
+
+    assert response.status_code == 500
+    [record] = audit_records
+    assert _fields(record) == {
+        "action": "http.request",
+        "user_id": "user-1",
+        "message": "GET /fail 500",
+        "method": "GET",
+        "path": "/fail",
+        "route": "/fail",
+        "status": 500,
+    }
+
+
+def test_audit_skips_health(audited_client, audit_records):
+    assert audited_client.get("/health").status_code == 200
+    assert audit_records == []

@@ -50,7 +50,9 @@ def _extract_archive(archive: bytes) -> Iterator[ExtractedDocument]:
     return extract_dataset_documents("/", fs, require_image_accessions=True)
 
 
-# Account for transactional loads started before and finished after previous fetch.
+# Publish date in SD Submit is set when publishing starts but saved in the database
+# only when the publish is completed. Fetching before the marker is needed to make
+# sure that fetch does not miss any submissions.
 _FETCH_OVERLAP = timedelta(minutes=10)
 
 
@@ -72,9 +74,8 @@ class BigpictureRemoteSource(DocumentSource):
         :return: The dataset from each published submission.
         """
 
-        published_since = (
-            datetime.fromisoformat(marker) - _FETCH_OVERLAP if marker else None
-        )
+        marker_date = datetime.fromisoformat(marker) if marker else None
+        published_since = marker_date - _FETCH_OVERLAP if marker_date else None
 
         config = sd_submit_sync_config()
         token = partial(
@@ -111,10 +112,17 @@ class BigpictureRemoteSource(DocumentSource):
                     len(documents),
                 )
 
+                # A submission in the overlap was published before the marker.
+                # Its marker is the given one, so that storing it does not move
+                # the marker back.
+                published = submission.published
+                if marker_date is not None and published < marker_date:
+                    published = marker_date
+
                 # A submission is one dataset.
                 yield DocumentSet(
                     id=document_set_id(documents, BP_DATASET_ID_FIELD),
-                    marker=submission.published.isoformat(),
+                    marker=published.isoformat(),
                     modified_at=submission.published,
                     documents=documents,
                 )

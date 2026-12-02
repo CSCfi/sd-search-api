@@ -2,7 +2,7 @@
 
 import io
 import zipfile
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -95,3 +95,19 @@ async def test_read_source(
     assert document_set.modified_at == PUBLISHED
     # The clinical dataset has two images (documents).
     assert len(document_set.documents) == 2
+
+
+@pytest.mark.asyncio
+async def test_read_source_overlap_keeps_marker(
+    mock_sd_submit_api,
+) -> None:
+    """A submission published before the marker, in the overlap, keeps the marker."""
+    marker = (PUBLISHED + timedelta(minutes=5)).isoformat()
+
+    (document_set,) = [
+        document_set
+        async for document_set in BigpictureRemoteSource().read(marker=marker)
+    ]
+
+    assert document_set.marker == marker
+    assert document_set.modified_at == PUBLISHED

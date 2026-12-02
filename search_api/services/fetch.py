@@ -29,8 +29,10 @@ class DocumentSet:
 
     # The document set id. None for a deployment without document sets.
     id: str | None
-    # How far the source has been read once these are stored, as a marker only the source
-    # understands: it is what a later read is given to resume from.
+    # Where a later read resumes once this set is stored. Only the source understands
+    # the marker, which must never be before the marker the read was given. The
+    # remote source re-reads from before its marker, since SD Submit dates a
+    # submission when the publish starts but saves it only when the publish finishes.
     marker: str
     # When the document set was modified.
     modified_at: datetime

@@ -57,6 +57,18 @@ filtering_terms:
       concept_ids: [ "410607006" ]  # Organism (organism)
       include_descendants: true
 
+  - id: animal_strain
+    type: ontology
+    nested_group: specimen
+    scopes: [ non_clinical ]
+    label: "Strain"
+    description: "Strain or substrain of the biological being"
+    ontology:
+      id: SEND
+    ontologyRestriction:
+      concept_ids: [ "C77530" ]  # Strain/Substrain (STRAIN)
+      include_descendants: true
+
   - id: anatomical_site
     type: ontology
     nested_group: specimen

@@ -29,6 +29,7 @@ class BigpictureSampleBiologicalBeingFields(BaseModel):
     """Bigpicture biological being search fields."""
 
     animal_species: BigpictureCodeAttributeValue | None = None
+    animal_strain: BigpictureCodeAttributeValue | None = None
     sex: Sex | None = None
     control_terminology: ControlTerminology | None = None
 

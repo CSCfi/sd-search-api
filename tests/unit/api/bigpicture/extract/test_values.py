@@ -927,6 +927,14 @@ def test_extract_sample_biological_being_fields_non_clinical():
                     <MEANING>Cat</MEANING>
                 </VALUE>
             </CODE_ATTRIBUTE>
+            <CODE_ATTRIBUTE>
+                <TAG>animal_strain</TAG>
+                <VALUE>
+                    <CODE>C76191</CODE>
+                    <SCHEME>SEND</SCHEME>
+                    <MEANING>WISTAR HAN</MEANING>
+                </VALUE>
+            </CODE_ATTRIBUTE>
             <STRING_ATTRIBUTE>
                 <TAG>sex</TAG>
                 <VALUE>Male</VALUE>
@@ -945,6 +953,9 @@ def test_extract_sample_biological_being_fields_non_clinical():
     assert extracted.fields == BigpictureSampleBiologicalBeingFields(
         animal_species=BigpictureCodeAttributeValue(
             code="1", scheme="SNOMED CT", meaning="Cat"
+        ),
+        animal_strain=BigpictureCodeAttributeValue(
+            code="C76191", scheme="SEND", meaning="WISTAR HAN"
         ),
         sex="Male",
         control_terminology="CONTROL",
@@ -972,6 +983,14 @@ def test_extract_sample_biological_being_fields_clinical():
                     <MEANING>Dog</MEANING>
                 </VALUE>
             </CODE_ATTRIBUTE>
+            <CODE_ATTRIBUTE>
+                <TAG>animal_strain</TAG>
+                <VALUE>
+                    <CODE>C76191</CODE>
+                    <SCHEME>SEND</SCHEME>
+                    <MEANING>WISTAR HAN</MEANING>
+                </VALUE>
+            </CODE_ATTRIBUTE>
             <STRING_ATTRIBUTE>
                 <TAG>control_terminology</TAG>
                 <VALUE>CONTROL</VALUE>
@@ -987,6 +1006,7 @@ def test_extract_sample_biological_being_fields_clinical():
     extracted = extract_sample_biological_being_fields(xml, is_clinical=True)
 
     assert extracted.fields.animal_species is None
+    assert extracted.fields.animal_strain is None
     assert extracted.fields.control_terminology is None
     assert extracted.logs == []
 

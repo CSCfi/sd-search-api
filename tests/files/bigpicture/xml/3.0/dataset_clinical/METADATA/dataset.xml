@@ -1,5 +1,5 @@
 <DATASET_SET>
-    <DATASET alias="1" accession="bb-dataset-p5x8qm-2rv6tw">
+    <DATASET alias="1" accession="bb-Dataset-p5x8qm-2rv6tw">
         <TITLE>test_title</TITLE>
         <SHORT_NAME>test_short_name</SHORT_NAME>
         <DESCRIPTION>test_description</DESCRIPTION>
@@ -7,7 +7,7 @@
         <METADATA_STANDARD>3.0.0</METADATA_STANDARD>
         <!-- Required since 3.0. -->
         <BIGPICTURE_NODE>Cancer node</BIGPICTURE_NODE>
-        <IMAGE_REF alias="1" accession="bb-image-t4m9ks-5xn3hd"/>
+        <IMAGE_REF alias="1" accession="bb-Image-t4m9ks-5xn3hd"/>
         <ANNOTATION_REF alias="1"/>
         <OBSERVATION_REF alias="1"/>
         <!-- Added in 3.0. -->

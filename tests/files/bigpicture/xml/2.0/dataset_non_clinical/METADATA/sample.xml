@@ -10,6 +10,15 @@
                     <SCHEME_VERSION/>
                 </VALUE>
             </CODE_ATTRIBUTE>
+            <CODE_ATTRIBUTE>
+                <TAG>animal_strain</TAG>
+                <VALUE>
+                    <CODE>C76191</CODE>
+                    <SCHEME>SEND</SCHEME>
+                    <MEANING>WISTAR HAN</MEANING>
+                    <SCHEME_VERSION/>
+                </VALUE>
+            </CODE_ATTRIBUTE>
             <STRING_ATTRIBUTE>
                 <TAG>sex</TAG>
                 <VALUE>Male</VALUE>

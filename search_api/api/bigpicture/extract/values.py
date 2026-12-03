@@ -385,13 +385,20 @@ def extract_sample_biological_being_fields(
     return BigpictureExtractedObject(
         ids=object_ids(xml),
         fields=BigpictureSampleBiologicalBeingFields(
-            # animal_species and control_terminology are only supported for
-            # non-clinical studies.
+            # animal_species, animal_strain and control_terminology are only
+            # supported for non-clinical studies.
             animal_species=(
                 None
                 if is_clinical
                 else _extract_code_attribute_value(
                     xml, "animal_species", SNOMED_ONTOLOGY_ID, logs
+                )
+            ),
+            animal_strain=(
+                None
+                if is_clinical
+                else _extract_code_attribute_value(
+                    xml, "animal_strain", SEND_ONTOLOGY_ID, logs
                 )
             ),
             sex=cast(

@@ -4,7 +4,7 @@
 
     <!-- IMAGE_REF with chronicity and distribution. -->
     <OBSERVATION alias="1">
-        <IMAGE_REF alias="1" accession="bb-image-z9c4gs-7bqm2t"/>
+        <IMAGE_REF alias="1" accession="bb-Image-z9c4gs-7bqm2t"/>
         <STATEMENT>
             <STATEMENT_TYPE>Finding</STATEMENT_TYPE>
             <STATEMENT_STATUS>Summary</STATEMENT_STATUS>
@@ -78,7 +78,7 @@
 
     <!-- IMAGE_REF without chronicity and distribution. -->
     <OBSERVATION alias="2">
-        <IMAGE_REF alias="2" accession="bb-image-v6h3rn-8kwd5p"/>
+        <IMAGE_REF alias="2" accession="bb-Image-v6h3rn-8kwd5p"/>
         <STATEMENT>
             <STATEMENT_TYPE>Finding</STATEMENT_TYPE>
             <STATEMENT_STATUS>Summary</STATEMENT_STATUS>

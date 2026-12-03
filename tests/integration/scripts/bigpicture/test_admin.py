@@ -173,7 +173,9 @@ async def test_load_extract_only():
 async def test_load_plain_files():
     """The load command inserts clinical and non-clinical datasets of every version."""
     for version_dir in VERSION_DIRS:
-        await _load(BP_DOMAIN, _args(directory=str(version_dir)))
+        # A full load ignores the marker. Otherwise a version directory whose files
+        # are older than the marker left by an earlier load would be skipped.
+        await _load(BP_DOMAIN, _args(directory=str(version_dir), full=True))
 
     async with get_connection() as conn, conn.cursor() as cur:
         await assert_dataset_images_stored(cur)

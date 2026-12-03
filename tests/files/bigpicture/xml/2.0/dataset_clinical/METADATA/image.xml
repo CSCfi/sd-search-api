@@ -1,5 +1,5 @@
 <IMAGE_SET>
-    <IMAGE alias="1" accession="bb-image-k3n8pw-6dz2rj">
+    <IMAGE alias="1" accession="bb-Image-k3n8pw-6dz2rj">
         <IMAGE_OF alias="1"/>
         <IMAGE_TYPE>
             <WSI_IMAGE>test</WSI_IMAGE>
@@ -17,7 +17,7 @@
             </STRING_ATTRIBUTE>
         </ATTRIBUTES>
     </IMAGE>
-    <IMAGE alias="2" accession="bb-image-q7v5tb-m4hs8n">
+    <IMAGE alias="2" accession="bb-Image-q7v5tb-m4hs8n">
         <IMAGE_OF alias="2"/>
         <IMAGE_TYPE>
             <WSI_IMAGE>test2</WSI_IMAGE>

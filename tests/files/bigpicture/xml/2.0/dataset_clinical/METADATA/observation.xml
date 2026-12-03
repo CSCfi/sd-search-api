@@ -140,7 +140,7 @@
 
     <!-- IMAGE_REF, Summary: reaches image_1 only and treated as Distinct. -->
     <OBSERVATION alias="6">
-        <IMAGE_REF alias="1" accession="bb-image-k3n8pw-6dz2rj"/>
+        <IMAGE_REF alias="1" accession="bb-Image-k3n8pw-6dz2rj"/>
         <STATEMENT>
             <STATEMENT_TYPE>Diagnosis</STATEMENT_TYPE>
             <STATEMENT_STATUS>Summary</STATEMENT_STATUS>
@@ -164,7 +164,7 @@
 
     <!-- Non-diagnosis statement: ignored for clinical datasets -->
     <OBSERVATION alias="7">
-        <IMAGE_REF alias="2" accession="bb-image-q7v5tb-m4hs8n"/>
+        <IMAGE_REF alias="2" accession="bb-Image-q7v5tb-m4hs8n"/>
         <STATEMENT>
             <STATEMENT_TYPE>Finding</STATEMENT_TYPE>
             <STATEMENT_STATUS>Distinct</STATEMENT_STATUS>

@@ -40,7 +40,7 @@ _TYPES_WITHOUT_VALUES = ("text", "iso8601Range", "integer")
 
 # What Bigpicture's configuration currently amounts to. A canary: a field or
 # scope added to the configuration changes it.
-_BP_KEY_COUNT = 43
+_BP_KEY_COUNT = 45
 
 
 def test_value_count_keys_are_every_valid_request():

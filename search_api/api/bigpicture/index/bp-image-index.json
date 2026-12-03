@@ -32,6 +32,9 @@
           "animal_species": {
             "type": "keyword"
           },
+          "animal_strain": {
+            "type": "keyword"
+          },
           "anatomical_site": {
             "type": "keyword"
           },

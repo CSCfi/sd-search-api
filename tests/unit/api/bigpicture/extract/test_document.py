@@ -11,6 +11,7 @@ from pydantic import BaseModel, field_validator
 from search_api.api.beacon.models import SNOMED_ONTOLOGY_ID
 from search_api.api.bigpicture.extract import document
 from search_api.api.bigpicture.extract.document import (
+    _accession_pattern,
     extract_dataset_documents,
     get_last_modification_time,
 )
@@ -58,6 +59,7 @@ def test_extract_fields_clinical_2_0():
     # Animal species and control terminology are only indexed for non-clinical
     # datasets, even though the clinical fixture's sample.xml has them.
     assert "animal_species" not in specimen
+    assert "animal_strain" not in specimen
     assert "control_terminology" not in specimen
 
     stain = payload["staining"][0]
@@ -144,6 +146,7 @@ def test_extract_fields_non_clinical_2_0():
     assert specimen["specimen_type"] == "4"
     assert specimen["age_at_extraction"] == {"gte": 14600, "lte": 14965}
     assert specimen["animal_species"] == "1"
+    assert specimen["animal_strain"] == "C76191"
     assert specimen["sex"] == "Male"
     assert specimen["control_terminology"] == "CONTROL"
 
@@ -341,15 +344,15 @@ def test_extract_rejects_duplicate_identifiers(tmp_path, file, old, new, expecte
     "accession",
     [
         # Excluded from the random part: i, l, o, 0 and 1.
-        "bb-dataset-hy4m2v-9tq7cl",
+        "bb-Dataset-hy4m2v-9tq7cl",
         # Not a dataset accession.
-        "bb-image-hy4m2v-9tq7cx",
+        "bb-Image-hy4m2v-9tq7cx",
         # Upper case random part.
-        "bb-dataset-HY4M2V-9TQ7CX",
+        "bb-Dataset-HY4M2V-9TQ7CX",
         # Too long random part.
-        "bb-dataset-hy4m2v-9tq7cxx",
+        "bb-Dataset-hy4m2v-9tq7cxx",
         # No center.
-        "-dataset-hy4m2v-9tq7cx",
+        "-Dataset-hy4m2v-9tq7cx",
     ],
 )
 def test_extract_rejects_invalid_dataset_accession(tmp_path, accession):
@@ -368,9 +371,9 @@ def test_extract_rejects_invalid_dataset_accession(tmp_path, accession):
     "accession",
     [
         # Excluded from the random part: i, l, o, 0 and 1.
-        "bb-image-q7v5tb-m4hs8o",
+        "bb-Image-q7v5tb-m4hs8o",
         # Not an image accession.
-        "bb-dataset-q7v5tb-m4hs8n",
+        "bb-Dataset-q7v5tb-m4hs8n",
     ],
 )
 def test_extract_rejects_invalid_image_accession(tmp_path, accession):
@@ -394,6 +397,47 @@ def test_extract_accepts_any_accession_center(tmp_path):
     assert {doc.id for doc in docs} == {
         CLINICAL_2_0_IMAGE_1_ID.replace("bb-", "TEST1-"),
         CLINICAL_2_0_IMAGE_2_ID.replace("bb-", "TEST1-"),
+    }
+
+
+@pytest.mark.parametrize(
+    ("accession_type", "accession", "matches"),
+    [
+        ("dataset", "aa-dataset-acbdef-ghjkmn", True),
+        ("dataset", "aa-Dataset-acbdef-ghjkmn", True),
+        ("dataset", "aa-DATASET-acbdef-ghjkmn", False),
+        ("dataset", "aa-dAtaset-acbdef-ghjkmn", False),
+        ("image", "aa-image-acbdef-ghjkmn", True),
+        ("image", "aa-Image-acbdef-ghjkmn", True),
+        ("image", "aa-IMAGE-acbdef-ghjkmn", False),
+    ],
+)
+def test_accession_pattern(accession_type, accession, matches):
+    assert bool(_accession_pattern(accession_type).fullmatch(accession)) is matches
+
+
+@pytest.mark.parametrize("accession_type", ["other", "other-type", "Dataset"])
+def test_accession_pattern_rejects_other_types(accession_type):
+    with pytest.raises(SystemException, match="Unsupported accession type"):
+        _accession_pattern(accession_type)
+
+
+def test_extract_accepts_lowercase_accession_type(tmp_path):
+    # The type may be lowercase, e.g. "dataset". The lowercase format was used
+    # during testing.
+    root = _copy_xml_dir(CLINICAL_2_0_DATASET_DIR, tmp_path)
+    for path in (root / "METADATA").glob("*.xml"):
+        _replace_in_xml(path, "-Dataset-", "-dataset-")
+        _replace_in_xml(path, "-Image-", "-image-")
+
+    docs = list(extract_dataset_documents(str(root)))
+
+    assert {doc.id for doc in docs} == {
+        CLINICAL_2_0_IMAGE_1_ID.replace("-Image-", "-image-"),
+        CLINICAL_2_0_IMAGE_2_ID.replace("-Image-", "-image-"),
+    }
+    assert {build_document(doc)["dataset_id"] for doc in docs} == {
+        CLINICAL_2_0_DATASET_ID.replace("-Dataset-", "-dataset-")
     }
 
 

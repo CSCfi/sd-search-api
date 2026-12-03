@@ -144,18 +144,28 @@ SAMPLE_XML_OBJECT_TAGS = ("BIOLOGICAL_BEING", "CASE", "SPECIMEN", "BLOCK", "SLID
 # digits other than i, l, o, 0 and 1.
 _ACCESSION_CHARS = "abcdefghjkmnpqrstuvwxyz23456789"
 
+# The accession types the SD Submit API assigns that are read here.
+_ACCESSION_TYPES = ("dataset", "image")
+
 
 def _accession_pattern(accession_type: str) -> re.Pattern[str]:
     """
     Return the format of the accessions the SD Submit API assigns.
 
     The format is CENTER-TYPE-xxxxxx-xxxxxx. CENTER is set for each deployment
-    of the SD Submit API, and any letters and digits are accepted.
+    of the SD Submit API, and any letters and digits are accepted. TYPE is
+    lowercase or PascalCase, e.g. "dataset" or "Dataset". The lowercase format
+    was used during testing. It was planned to be deprecated before the
+    Bigpicture project entered production.
 
-    :param accession_type: The TYPE part of the accession.
+    :param accession_type: The TYPE part of the accession: "dataset" or "image".
     """
+    if accession_type not in _ACCESSION_TYPES:
+        raise SystemException(f"Unsupported accession type: {accession_type!r}")
     random_part = f"[{_ACCESSION_CHARS}]{{6}}"
-    return re.compile(rf"[A-Za-z0-9]+-{accession_type}-{random_part}-{random_part}")
+    # The first letter may be upper case, the rest are lower case.
+    type_part = f"[{accession_type[0]}{accession_type[0].upper()}]{accession_type[1:]}"
+    return re.compile(rf"[A-Za-z0-9]+-{type_part}-{random_part}-{random_part}")
 
 
 _DATASET_ACCESSION = _accession_pattern("dataset")

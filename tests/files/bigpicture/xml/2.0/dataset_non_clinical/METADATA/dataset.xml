@@ -1,11 +1,11 @@
 <DATASET_SET>
-    <DATASET alias="1" accession="bb-dataset-w2j6fd-3npx7k">
+    <DATASET alias="1" accession="bb-Dataset-w2j6fd-3npx7k">
         <TITLE>test_title</TITLE>
         <SHORT_NAME>test_short_name</SHORT_NAME>
         <DESCRIPTION>test_description</DESCRIPTION>
         <VERSION>1</VERSION>
         <METADATA_STANDARD>2.0.0</METADATA_STANDARD>
-        <IMAGE_REF alias="1" accession="bb-image-z9c4gs-7bqm2t"/>
+        <IMAGE_REF alias="1" accession="bb-Image-z9c4gs-7bqm2t"/>
         <ANNOTATION_REF alias="1"/>
         <OBSERVATION_REF alias="1"/>
         <ATTRIBUTES>

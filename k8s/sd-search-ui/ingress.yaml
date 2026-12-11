@@ -1,7 +1,9 @@
+# Exposes the UI on its public host name with the cert-manager certificate. OpenShift generates a Route from it.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: nginx
+  namespace: sd-search
 spec:
   rules:
   - host: sd-search-ui.apps.example.com

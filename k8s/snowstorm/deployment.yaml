@@ -1,0 +1,79 @@
+# Snowstorm, the SNOMED CT terminology server the API resolves SNOMED concepts against (SNOWSTORM_URL).
+# Requires the elasticsearch StatefulSet (k8s/elasticsearch/).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: snowstorm
+  namespace: sd-search
+  labels:
+    app.kubernetes.io/name: snowstorm
+    app.kubernetes.io/part-of: snowstorm
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: snowstorm
+      app.kubernetes.io/part-of: snowstorm
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: snowstorm
+        app.kubernetes.io/part-of: snowstorm
+    spec:
+      initContainers:
+        - name: wait-for-elasticsearch
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              until wget -qO /dev/null http://elasticsearch:9200; do
+                echo "Waiting for Elasticsearch..."; sleep 5;
+              done
+              echo "Elasticsearch is ready."
+      containers:
+        - name: snowstorm
+          image: snomedinternational/snowstorm:latest
+          imagePullPolicy: Always
+          workingDir: /tmp
+          command: ["java"]
+          args:
+            - -Xms2g
+            - -Xmx4g
+            - --add-opens=java.base/java.lang=ALL-UNNAMED
+            - --add-opens=java.base/java.util=ALL-UNNAMED
+            - -cp
+            - "@/app/jib-classpath-file"
+            - org.snomed.snowstorm.SnowstormApplication
+            - --elasticsearch.urls=http://elasticsearch:9200
+          ports:
+            - containerPort: 8080
+              name: http
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 12
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 90
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests:
+              memory: "4Gi"
+              cpu: "500m"
+            limits:
+              memory: "6Gi"
+              cpu: "1"
+          volumeMounts:
+            - name: imports
+              mountPath: /app/import
+      volumes:
+        - name: imports
+          persistentVolumeClaim:
+            claimName: snowstorm-imports

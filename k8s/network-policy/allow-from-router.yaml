@@ -1,0 +1,16 @@
+# Lets the OpenShift router reach the pods, so routes and ingresses are served despite
+# deny-other-namespaces-access.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-from-router
+  namespace: sd-search
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              policy-group.network.openshift.io/ingress: ""

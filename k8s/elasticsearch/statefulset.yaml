@@ -1,0 +1,70 @@
+# The Elasticsearch store behind Snowstorm (SNOMED CT terminology server). Internal only: security is off, so it
+# must not be exposed outside the namespace.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: elasticsearch
+  namespace: sd-search
+  labels:
+    app.kubernetes.io/name: elasticsearch
+    app.kubernetes.io/part-of: snowstorm
+spec:
+  serviceName: elasticsearch
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: elasticsearch
+      app.kubernetes.io/part-of: snowstorm
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: elasticsearch
+        app.kubernetes.io/part-of: snowstorm
+    spec:
+      containers:
+        - name: elasticsearch
+          image: docker.elastic.co/elasticsearch/elasticsearch:8.19.18
+          imagePullPolicy: IfNotPresent
+          args:
+            - eswrapper
+            - -Ediscovery.type=single-node
+            - -Expack.security.enabled=false
+            - -Enode.name=snowstorm
+            - -Ecluster.name=snowstorm-cluster
+            - -Enode.store.allow_mmap=false
+          env:
+            - name: ES_JAVA_OPTS
+              value: "-Xms4g -Xmx4g"
+          ports:
+            - containerPort: 9200
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 12
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests:
+              memory: "8Gi"
+              cpu: "500m"
+            limits:
+              memory: "10Gi"
+              cpu: "1"
+          volumeMounts:
+            - name: elasticsearch-data
+              mountPath: /usr/share/elasticsearch/data
+      volumes:
+        - name: elasticsearch-data
+          persistentVolumeClaim:
+            claimName: elasticsearch-data

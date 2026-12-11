@@ -104,9 +104,6 @@ docker push <image-registry-url>/sd-search-api:latest
 [Snowstorm](https://github.com/IHTSDO/snowstorm) is a SNOMED CT terminology server used by the SD Search API
 to resolve SNOMED CT terms to concepts.
 
-- A Snowstorm instance is available at `https://snowstorm.rahtiapp.fi`.
-- A SNOMED browser instance is available at: `https://snomed-browser.rahtiapp.fi/`.
-
 #### Data import
 
 This is only needed when importing a new SNOMED CT release into the shared instance. The full procedure is described

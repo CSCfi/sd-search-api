@@ -1,0 +1,12 @@
+# Holds the sd-search-ui image in the project's internal registry
+apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name: sd-search-ui
+  namespace: sd-search
+  labels:
+    app.kubernetes.io/part-of: sd-search
+    app.kubernetes.io/name: sd-search-ui
+spec:
+  lookupPolicy:
+    local: false

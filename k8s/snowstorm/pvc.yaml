@@ -1,0 +1,15 @@
+# Holds SNOMED CT release files for import (mounted at /app/import).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: snowstorm-imports
+  namespace: sd-search
+  labels:
+    app.kubernetes.io/name: snowstorm
+    app.kubernetes.io/part-of: snowstorm
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 10Gi
+  # storageClassName: ""  # uncomment and set if a specific StorageClass is required

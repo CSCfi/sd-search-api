@@ -1,7 +1,10 @@
+# cert-manager Issuer for Let's Encrypt (ACME HTTP-01 through the OpenShift ingress controller).
+# Replace <EMAIL> with the address Let's Encrypt should send expiry notices to.
 apiVersion: cert-manager.io/v1
 kind: Issuer
 metadata:
   name: letsencrypt
+  namespace: sd-search
 spec:
   acme:
     email: <EMAIL>

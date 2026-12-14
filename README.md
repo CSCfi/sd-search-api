@@ -66,6 +66,29 @@ uv run pytest tests/integration/
 
 Environmental variables are defined in `tests/integration/.env`.
 
+The Snowstorm tests use the Snowstorm in Rahti, which has no public address. Log in to Rahti (see
+[Prepare environment](#prepare-environment)) and forward a local port to it in its own terminal:
+
+```bash
+oc port-forward -n sd-search svc/snowstorm 8080
+```
+
+The server running in Docker Compose reaches the forward at `host.docker.internal`, which Docker
+Desktop provides. On Linux without Docker Desktop, the name does not exist and the forward listens
+only on localhost. Forward on the Docker bridge address too, instead of the command above:
+
+```bash
+oc port-forward --address 127.0.0.1,172.17.0.1 -n sd-search svc/snowstorm 8080
+```
+
+and give the server that address before starting Docker Compose:
+
+```bash
+export SNOWSTORM_DOCKER_URL=http://172.17.0.1:8080
+```
+
+To run the tests without Snowstorm, as CI does, set `SKIP_SNOWSTORM_TESTS=true`.
+
 ### Running the API and UI locally
 
 The UI component of SD Search is available at: https://github.com/CSCfi/sd-search-ui
@@ -109,10 +132,16 @@ to resolve SNOMED CT terms to concepts.
 This is only needed when importing a new SNOMED CT release into the shared instance. The full procedure is described
 in https://github.com/IHTSDO/snowstorm/blob/master/docs/loading-snomed.md.
 
-First check that the Snowstorm service is healthy:
+Snowstorm has no public address. Forward a local port to it in its own terminal:
+
+```bash
+oc port-forward -n sd-search svc/snowstorm 8080
+```
+
+Then check that the Snowstorm service is healthy:
 
 ```
-curl https://snowstorm.rahtiapp.fi/actuator/health
+curl http://localhost:8080/actuator/health
 ```
 
 Expected output:
@@ -124,7 +153,7 @@ Expected output:
 #### Create import job
 
 ```
-curl -i --location 'https://snowstorm.rahtiapp.fi/imports' \
+curl -i --location 'http://localhost:8080/imports' \
   --header 'Content-Type: application/json' \
   --data '{"type":"SNAPSHOT","branchPath":"MAIN","createCodeSystemVersion":true}'
 ```
@@ -133,7 +162,7 @@ Example output:
 
 ```
 HTTP/1.1 201 
-location: https://snowstorm.rahtiapp.fi/imports/<ID>
+location: http://localhost:8080/imports/<ID>
 ```
 
 Get the import ID (e.g. f0801e81-3740-48bd-bc3e-848c7aa7468e) from the response location header
@@ -148,7 +177,7 @@ export IMPORT_ID=<ID>
 Upload SNOMED release file (e.g. SnomedCT_InternationalRF2_PRODUCTION_20260601T120000Z.zip):
 
 ```
-curl --location -X POST "https://snowstorm.rahtiapp.fi/imports/${IMPORT_ID}/archive" \
+curl --location -X POST "http://localhost:8080/imports/${IMPORT_ID}/archive" \
   -F "file=@<SNOMED release file>"
 ```
 
@@ -156,7 +185,7 @@ The upload and import can take several hours. Poll the import status until `stat
 or until the import job is no longer available:
 
 ```
-curl --location "https://snowstorm.rahtiapp.fi/imports/${IMPORT_ID}"
+curl --location "http://localhost:8080/imports/${IMPORT_ID}"
 ```
 
 Example output while running:
@@ -183,7 +212,7 @@ Once finished, verify that the import has been completed.
 Check the imported versions:
 
 ```
-curl -s https://snowstorm.rahtiapp.fi/codesystems/SNOMEDCT/versions | jq '.items[] | {version, branchPath}'
+curl -s http://localhost:8080/codesystems/SNOMEDCT/versions | jq '.items[] | {version, branchPath}'
 ```
 
 Example output:
@@ -198,7 +227,7 @@ Example output:
 Check the MAIN branch:
 
 ```
-curl -s https://snowstorm.rahtiapp.fi/branches/MAIN                                     
+curl -s http://localhost:8080/branches/MAIN                                     
 ```
 
 Example output:
@@ -222,7 +251,7 @@ Example output:
 Get number of concepts:
 
 ```
-curl -s "https://snowstorm.rahtiapp.fi/MAIN/concepts?limit=1&active=true" | jq '{total}'
+curl -s "http://localhost:8080/MAIN/concepts?limit=1&active=true" | jq '{total}'
 ```
 
 Example output:
@@ -236,7 +265,7 @@ Example output:
 Get a concept:
 
 ```
-curl -s "https://snowstorm.rahtiapp.fi/MAIN/concepts/337915000" | jq '{conceptId, active, fsn: .fsn.term}'
+curl -s "http://localhost:8080/MAIN/concepts/337915000" | jq '{conceptId, active, fsn: .fsn.term}'
 ```
 
 Example output:
@@ -304,7 +333,7 @@ export OPENSEARCH_PORT=
 export OPENSEARCH_USER=
 export OPENSEARCH_PASSWORD=
 export OPENSEARCH_VERIFY_CERTS=false
-export SNOWSTORM_URL="https://snowstorm.rahtiapp.fi"
+export SNOWSTORM_URL="http://localhost:8080"
 ```
 
 OpenSearch is reached through a port forward rather than directly, so its host is localhost.
@@ -320,6 +349,12 @@ Start the port forward. It runs in the foreground, so leave it in its own termin
 
 ```bash
 oc port-forward svc/opensearch 9200:9200
+```
+
+Loading and the ontology commands also need Snowstorm. Forward it in a third terminal:
+
+```bash
+oc port-forward svc/snowstorm 8080
 ```
 
 Then run the CLI in another terminal:

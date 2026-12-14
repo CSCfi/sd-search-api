@@ -321,6 +321,6 @@ dataset directory or a parent of several, never a parent of parents**, so a test
 version directory in turn.
 Integration `conftest.py` gives `bp_opensearch_docs` (override with inline documents) and `bp_opensearch_index` (a
 `bp-image-index-test-<uuid>`, so runs are isolated). `@pytest.mark.requires_snowstorm` is skipped by
-`SKIP_SNOWSTORM_TESTS=true`, set in CI, which cannot reach the internal-only Snowstorm, while
+`SKIP_SNOWSTORM_TESTS=true`, set in CI, which cannot reach Snowstorm (it has no public address), while
 `@pytest.mark.requires_submit` is **probed**: skipped when `SD_SUBMIT_API_URL` answers nothing or `404`, so a
 submitter that stopped authenticating fails rather than skipping.

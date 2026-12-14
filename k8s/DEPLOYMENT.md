@@ -120,7 +120,7 @@ Snowstorm starts empty. Import a SNOMED CT release, through a port forward, befo
 SNOMED codes against it. The import takes hours.
 
 ```bash
-oc port-forward svc/snowstorm 8080:8080     # in its own terminal
+oc port-forward svc/snowstorm 8080     # in its own terminal
 SNOWSTORM_URL=http://localhost:8080 uv run admin snomed import --release-file <SnomedCT_*.zip>
 ```
 

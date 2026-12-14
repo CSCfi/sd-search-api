@@ -61,8 +61,8 @@ def pytest_collection_modifyitems(
 ) -> None:
     """Skip the tests whose external service is not available.
 
-    GitHub Actions runners can't reach the internal-only Snowstorm route that
-    tests/integration/.env points SNOWSTORM_URL at, so CI sets this env var to
+    Snowstorm has no public address, so the tests reach it through a port
+    forward that GitHub Actions runners do not have. CI sets this env var to
     skip those tests there while still running them locally.
     """
     skips = {}

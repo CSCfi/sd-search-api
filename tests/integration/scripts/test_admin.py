@@ -4,9 +4,9 @@ import uuid
 import pytest
 import pytest_asyncio
 
-from scripts.admin import _update_cached_ontology
 from search_api.database.ontology_cache import ONTOLOGY_CACHE_TABLE
 from search_api.database.repository import get_cursor
+from search_api.scripts.admin import _update_cached_ontology
 from search_api.services.ontology.cache.models import (
     CachedOntology,
     CachedOntologyConcept,

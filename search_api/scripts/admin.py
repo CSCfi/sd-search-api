@@ -514,7 +514,8 @@ async def _create_index(domain: Domain) -> None:
         await search.close()
 
 
-if __name__ == "__main__":
+def main() -> None:
+    """Run the admin command given on the command line."""
     parser = argparse.ArgumentParser(description="Search admin CLI.")
     parser.add_argument(
         "--env-file",
@@ -768,3 +769,7 @@ if __name__ == "__main__":
         asyncio.run(_delete_set(domain, args))
     elif args.command == "recreate":
         asyncio.run(_recreate(domain, args))
+
+
+if __name__ == "__main__":
+    main()

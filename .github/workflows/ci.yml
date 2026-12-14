@@ -45,7 +45,7 @@ jobs:
 
       - name: Run integration tests
         env:
-          # snowstorm.rahtiapp.fi is on an internal-only network the runner can't reach.
+          # Snowstorm has no public address, and the runner has no port forward to it.
           SKIP_SNOWSTORM_TESTS: "true"
         run: |
           set -a

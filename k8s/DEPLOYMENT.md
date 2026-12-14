@@ -120,8 +120,8 @@ Snowstorm starts empty. Import a SNOMED CT release, through a port forward, befo
 SNOMED codes against it. The import takes hours.
 
 ```bash
-oc port-forward svc/snowstorm 8080:8080     # in its own terminal
-SNOWSTORM_URL=http://localhost:8080 uv run python scripts/admin.py snomed import --release-file <SnomedCT_*.zip>
+oc port-forward svc/snowstorm 8080     # in its own terminal
+SNOWSTORM_URL=http://localhost:8080 uv run admin snomed import --release-file <SnomedCT_*.zip>
 ```
 
 ## 6. PostgreSQL
@@ -193,14 +193,14 @@ To have the server publish its signing key at `GET /jwk` for metadata-submitter,
 `SD_SUBMIT_AUDIENCE` and `SD_SUBMIT_PRIVATE_KEY` as described in [docs/sync.md](../docs/sync.md).
 
 The server needs its OpenSearch user and index before it starts. Create them through a port forward, from a shell
-with the settings above exported (see *Using admin.py* in the main README; the host is `localhost` there, and
+with the settings above exported (see *Using the admin CLI* in the main README; the host is `localhost` there, and
 `OPENSEARCH_VERIFY_CERTS=false` since OpenSearch's certificate does not name it):
 
 ```bash
 oc port-forward svc/opensearch 9200:9200     # in its own terminal
 OPENSEARCH_ADMIN_PASSWORD=<OpenSearch admin password from step 4> \
-  uv run python scripts/admin.py Bigpicture index user
-uv run python scripts/admin.py Bigpicture index create
+  uv run admin Bigpicture index user
+uv run admin Bigpicture index create
 ```
 
 Then deploy the API:
@@ -230,8 +230,8 @@ oc rollout status deployment/sd-search-ui
 Through the port forwards of step 8, with the same environment:
 
 ```bash
-uv run python scripts/admin.py Bigpicture fetch --sync         # from metadata-submitter (docs/sync.md)
-uv run python scripts/admin.py Bigpicture load <dir> --sync    # or from a directory
+uv run admin Bigpicture fetch --sync         # from metadata-submitter (docs/sync.md)
+uv run admin Bigpicture load <dir> --sync    # or from a directory
 ```
 
 The server notices the sync within `VALUE_COUNT_CACHE_REFRESH` (5 minutes by default) and refreshes its value counts.

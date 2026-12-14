@@ -18,18 +18,18 @@ docker compose --env-file tests/integration/.env --profile dev up --build
 
 # Admin CLI. The first positional is the deployment, and everything under it acts on that deployment's own stores
 # (each has its own database); `snomed` sits beside the deployments, one Snowstorm being shared by all.
-uv run python scripts/admin.py Bigpicture load <dir> --sync     # a directory
-uv run python scripts/admin.py Bigpicture fetch --sync          # the submit API instead
-uv run python scripts/admin.py Bigpicture sync                  # only documents pending sync
-uv run python scripts/admin.py Bigpicture index generate        # writes the mapping file only
-uv run python scripts/admin.py Bigpicture index create|recreate # recreate marks docs pending: sync after
-uv run python scripts/admin.py Bigpicture index update          # adds new fields in place; refuses others
-uv run python scripts/admin.py Bigpicture index user            # OPENSEARCH_USER, as OPENSEARCH_ADMIN_USER
-uv run python scripts/admin.py Bigpicture clear|recreate        # docs+terms+logs+marker / both stores
-uv run python scripts/admin.py Bigpicture delete <document>     # one doc+logs, e.g. an image
-uv run python scripts/admin.py Bigpicture delete-set <set>      # one document set's docs+logs, e.g. withdrawn
-uv run python scripts/admin.py Bigpicture refresh snomed|send   # cached preferred terms
-uv run python scripts/admin.py snomed import --release-file <SnomedCT_*.zip>   # hours; shared Snowstorm
+uv run admin Bigpicture load <dir> --sync     # a directory
+uv run admin Bigpicture fetch --sync          # the submit API instead
+uv run admin Bigpicture sync                  # only documents pending sync
+uv run admin Bigpicture index generate        # writes the mapping file only
+uv run admin Bigpicture index create|recreate # recreate marks docs pending: sync after
+uv run admin Bigpicture index update          # adds new fields in place; refuses others
+uv run admin Bigpicture index user            # OPENSEARCH_USER, as OPENSEARCH_ADMIN_USER
+uv run admin Bigpicture clear|recreate        # docs+terms+logs+marker / both stores
+uv run admin Bigpicture delete <document>     # one doc+logs, e.g. an image
+uv run admin Bigpicture delete-set <set>      # one document set's docs+logs, e.g. withdrawn
+uv run admin Bigpicture refresh snomed|send   # cached preferred terms
+uv run admin snomed import --release-file <SnomedCT_*.zip>   # hours; shared Snowstorm
 ```
 
 `load` and `fetch` are one loop over two sources: same flags, one shared resume point. Either loads only what
@@ -104,7 +104,7 @@ a row still at the version it read (`xmin`), so a row written during the sync st
 marker)`, an async generator yielding one `DocumentSet` at a time — the set's id, the marker reached once its
 documents are stored, the set's `modified_at`, and the documents. **The date belongs to the set** (a Bigpicture
 dataset), not to its documents, which have none: it tells one version of a set from another, and `store_documents`
-writes it on every row of the set. `_read_documents` in `scripts/admin.py` is one loop over both sources; it
+writes it on every row of the set. `_read_documents` in `search_api/scripts/admin.py` is one loop over both sources; it
 reads no configuration and does not know a set came from a dataset directory or a submission.
 
 **A `DocumentSet` holds every document of the set**, so **a republished set replaces its documents**: after storing a

@@ -102,22 +102,19 @@ services:
       timeout: 5s
       retries: 5
       start_period: 60s
-  # Creates the user the server connects as, once OpenSearch is up, with admin.py.
-  # The image holds the code but not scripts/, which is mounted.
+  # Creates the user the server connects as, once OpenSearch is up, with the admin CLI.
   opensearch-init:
     profiles: [ "dev" ]
     build:
       dockerfile: ./dockerfiles/Dockerfile
       context: .
     image: cscfi/sd-search-api
-    entrypoint: [ "uv", "run", "--no-dev", "python", "scripts/admin.py", "Bigpicture", "index", "user" ]
+    entrypoint: [ "admin", "Bigpicture", "index", "user" ]
     environment:
       - OPENSEARCH_HOST=opensearch
       - OPENSEARCH_PASSWORD=${OPENSEARCH_PASSWORD}
       - OPENSEARCH_ADMIN_PASSWORD=${OPENSEARCH_ADMIN_PASSWORD}
       - OPENSEARCH_VERIFY_CERTS=${OPENSEARCH_VERIFY_CERTS}
-    volumes:
-      - ./scripts:/app/scripts:ro
     depends_on:
       opensearch:
         condition: service_healthy

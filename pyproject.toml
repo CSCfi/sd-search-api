@@ -67,6 +67,7 @@ tox = [
 
 [project.scripts]
 sd_search_api = "search_api.main:main"
+admin = "search_api.scripts.admin:main"
 
 
 [tool.ruff.lint.flake8-bugbear]

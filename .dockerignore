@@ -1,0 +1,28 @@
+# Local files and caches left out of the Docker build context.
+
+# Version control and local tools
+.git
+.github
+.claude
+.idea
+.DS_Store
+**/.DS_Store
+
+# Virtual environments and caches
+.venv
+.tox
+.mypy_cache
+.ruff_cache
+.pytest_cache
+.coverage
+**/__pycache__
+**/*.pyc
+**/*.pyo
+
+# Local settings and keys
+**/.env*
+.pk
+.staging_env
+
+# Ontology releases downloaded for local use
+SnomedCT_InternationalRF2_*.zip

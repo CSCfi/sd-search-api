@@ -1,10 +1,10 @@
 # Syncing from the SD Submit API
 
-`admin.py <deployment> fetch` loads published submissions from metadata-submitter (the SD Submit
+`admin <deployment> fetch` loads published submissions from metadata-submitter (the SD Submit
 API) through its `/sync` endpoints. For this to work, sd-search-api must be registered with
 metadata-submitter as a sync client.
 
-The deployment is the first argument of `admin.py`. A deployment supports `fetch` only if it reads
+The deployment is the first argument of `admin`. A deployment supports `fetch` only if it reads
 submissions from metadata-submitter, which `Bigpicture` deployment does. The examples below use 
 Bigpicture.
 
@@ -46,7 +46,7 @@ openssl base64 -A -in sync-public.pem
 | `SD_SUBMIT_AUDIENCE`    | The same string as metadata-submitter's `SYNC_AUDIENCE`.                    |
 | `SD_SUBMIT_ISSUER`      | Optional. Defaults to `sd-search-api`. Must match `iss` in step 3.          |
 
-Set them wherever `admin.py <deployment> fetch` runs. Set them on the server too: it publishes the public
+Set them wherever `admin <deployment> fetch` runs. Set them on the server too: it publishes the public
 key at `GET /jwk`, and it publishes no key unless all of them are set.
 
 ## 3. Register with metadata-submitter
@@ -68,11 +68,11 @@ is set.
 Read the published submissions without writing anything:
 
 ```bash
-uv run python scripts/admin.py Bigpicture fetch --dry-run
+uv run admin Bigpicture fetch --dry-run
 ```
 
 This still reads the incremental load marker, so it needs the Postgres settings described in
-[Using admin.py](../README.md#using-adminpy).
+[Using the admin CLI](../README.md#using-the-admin-cli).
 
 If it fails, the error names the status metadata-submitter answered with:
 
@@ -82,7 +82,7 @@ If it fails, the error names the status metadata-submitter answered with:
 Then load and sync:
 
 ```bash
-uv run python scripts/admin.py Bigpicture fetch --sync
+uv run admin Bigpicture fetch --sync
 ```
 
 ## Rotating the key

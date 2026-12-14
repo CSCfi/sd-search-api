@@ -16,20 +16,6 @@ from crypt4gh.keys.c4gh import generate as c4gh_generate
 from crypt4gh.lib import encrypt as c4gh_encrypt
 from nacl.public import PrivateKey
 
-from scripts.admin import (
-    _clear,
-    _create_index,
-    _create_index_user,
-    _delete,
-    _delete_set,
-    _load,
-    _read_documents,
-    _recreate,
-    _recreate_index,
-    _reset,
-    _sync,
-    _update_index,
-)
 from search_api.api.bigpicture.domain import BP_DOMAIN
 from search_api.api.bigpicture.models import BP_DATASET_ID_FIELD, BP_DOCUMENT_FIELDS
 from search_api.api.opensearch.client import create_admin_search, create_search
@@ -56,6 +42,20 @@ from search_api.database.terms_cache import (
     read_terms,
 )
 from search_api.exceptions import SystemException
+from search_api.scripts.admin import (
+    _clear,
+    _create_index,
+    _create_index_user,
+    _delete,
+    _delete_set,
+    _load,
+    _read_documents,
+    _recreate,
+    _recreate_index,
+    _reset,
+    _sync,
+    _update_index,
+)
 from search_api.services.fetch import DocumentSet, DocumentSource
 from search_api.services.load import LoadService
 from tests.integration.bigpicture import (

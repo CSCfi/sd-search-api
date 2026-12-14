@@ -19,4 +19,7 @@ RUN uv sync --frozen --no-dev && \
 ENV HOME=/app \
     UV_CACHE_DIR=/app/.cache/uv
 
+# The virtual environment is added for "admin", last so that its python does not shadow the system's.
+ENV PATH="$PATH:/app/.venv/bin"
+
 ENTRYPOINT ["uv", "run", "--no-dev", "sd_search_api"]

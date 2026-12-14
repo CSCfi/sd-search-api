@@ -249,7 +249,10 @@ Example output:
 }
 ```
 
-## Using admin.py
+## Using the admin CLI
+
+The admin CLI (`search_api/scripts/admin.py`) is installed as the `admin` command. Locally, run it with
+`uv run admin ...`. In the server image it is on the `PATH`, so run it as `admin ...`.
 
 The first positional argument selects the deployment to act on. Every command under 
 it acts on that deployment's own Postgres database and OpenSearch index.
@@ -322,14 +325,14 @@ oc port-forward svc/opensearch 9200:9200
 Then run the CLI in another terminal:
 
 ```bash
-uv run python scripts/admin.py ...
+uv run admin ...
 ```
 
 As an alternative to exporting the variables, `--env-file <path>` loads them from a file. It goes
 before the command group:
 
 ```bash
-uv run python scripts/admin.py --env-file <path> ...
+uv run admin --env-file <path> ...
 ```
 
 `tests/integration/.env` is a working set for local integration tests.
@@ -339,7 +342,7 @@ uv run python scripts/admin.py --env-file <path> ...
 #### Load datasets
 
 ```bash
-uv run python scripts/admin.py Bigpicture load /path/to/dataset/
+uv run admin Bigpicture load /path/to/dataset/
 ```
 The directory is either one dataset directory or a parent of several; which one is inferred. Only the datasets
 changed since the previous `load` or `fetch` are loaded: the two commands share one resume point.
@@ -358,7 +361,7 @@ protected.
 #### Fetch from the SD Submit API
 
 ```bash
-uv run python scripts/admin.py Bigpicture fetch --sync
+uv run admin Bigpicture fetch --sync
 ```
 
 Loads published submissions from metadata-submitter instead of a directory, with the same options as `load`.
@@ -372,7 +375,7 @@ and the next sync deletes them from the OpenSearch index. An older or the same v
 Send the documents pending sync to OpenSearch.
 
 ```bash
-uv run python scripts/admin.py Bigpicture sync
+uv run admin Bigpicture sync
 ```
 
 #### Clear all data
@@ -381,7 +384,7 @@ Delete every document from the database and the OpenSearch index, and
 every preferred term cache.
 
 ```bash
-uv run python scripts/admin.py Bigpicture clear
+uv run admin Bigpicture clear
 ```
 
 The deployment name has to be typed to confirm. Refused when `DEPLOYMENT_ENV=prod`.
@@ -392,13 +395,13 @@ Delete one dataset's images from the database and the OpenSearch index, with the
 withdrawn dataset.
 
 ```bash
-uv run python scripts/admin.py Bigpicture delete-set <dataset accession>
+uv run admin Bigpicture delete-set <dataset accession>
 ```
 
 Delete one image, leaving the rest of its dataset:
 
 ```bash
-uv run python scripts/admin.py Bigpicture delete <image accession>
+uv run admin Bigpicture delete <image accession>
 ```
 
 The server's value counts still include the deleted documents until the next sync, or until
@@ -409,7 +412,7 @@ The server's value counts still include the deleted documents until the next syn
 Drop and recreate both stores, discarding all data.
 
 ```bash
-uv run python scripts/admin.py Bigpicture recreate
+uv run admin Bigpicture recreate
 ```
 
 The deployment name has to be typed to confirm. Refused when `DEPLOYMENT_ENV=prod`.
@@ -420,7 +423,7 @@ Write `search_api/api/bigpicture/index/bp-image-index.json` from the field defin
 and commit the file.
 
 ```bash
-uv run python scripts/admin.py Bigpicture index generate
+uv run admin Bigpicture index generate
 ```
 
 #### Create the OpenSearch user
@@ -435,7 +438,7 @@ as the OpenSearch admin user, `OPENSEARCH_ADMIN_USER` (default `admin`) and also
 `OPENSEARCH_ADMIN_PASSWORD`.
 
 ```bash
-uv run python scripts/admin.py Bigpicture index user
+uv run admin Bigpicture index user
 ```
 
 #### Create the OpenSearch index
@@ -444,7 +447,7 @@ Create the index from the generated mapping. Required once per environment
 before the first sync, and fails if the index already exists.
 
 ```bash
-uv run python scripts/admin.py Bigpicture index create
+uv run admin Bigpicture index create
 ```
 
 #### Recreate the OpenSearch index
@@ -453,9 +456,9 @@ Drop the index and create it from the generated mapping, leaving the database un
 Marks every document as pending sync, so follow it with `sync`.
 
 ```bash
-uv run python scripts/admin.py Bigpicture index generate 
-uv run python scripts/admin.py Bigpicture index recreate
-uv run python scripts/admin.py Bigpicture sync
+uv run admin Bigpicture index generate 
+uv run admin Bigpicture index recreate
+uv run admin Bigpicture sync
 ```
 
 The deployment name has to be typed to confirm. Refused when `DEPLOYMENT_ENV=prod`.
@@ -467,8 +470,8 @@ source first when the database caches it whole (e.g. SEND). SNOMED CT is served 
 Snowstorm, so only its terms are refreshed.
 
 ```bash
-uv run python scripts/admin.py Bigpicture refresh snomed
-uv run python scripts/admin.py Bigpicture refresh send
+uv run admin Bigpicture refresh snomed
+uv run admin Bigpicture refresh send
 ```
 
 ### Snowstorm
@@ -482,8 +485,8 @@ Import a release into Snowstorm, automating the procedure under
 with each deployment's `refresh snomed`.
 
 ```bash
-uv run python scripts/admin.py snomed import --release-file /path/to/SnomedCT_InternationalRF2_PRODUCTION_<date>.zip
-uv run python scripts/admin.py Bigpicture refresh snomed
+uv run admin snomed import --release-file /path/to/SnomedCT_InternationalRF2_PRODUCTION_<date>.zip
+uv run admin Bigpicture refresh snomed
 ```
 
 ## LLM search

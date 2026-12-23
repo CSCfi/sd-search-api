@@ -33,7 +33,7 @@ spec:
               echo "Elasticsearch is ready."
       containers:
         - name: snowstorm
-          image: snomedinternational/snowstorm:latest
+          image: snomedinternational/snowstorm:11.0.0
           imagePullPolicy: Always
           workingDir: /tmp
           command: ["java"]
